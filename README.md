@@ -192,10 +192,12 @@ Point `projectMaps` at a host root: `pm.py serve` (`http://host.docker.internal:
 **Try it locally:**
 
 ```bash
-python3 skill/scripts/pm.py serve --host 0.0.0.0 &      # serves ~/.local/share/project-map/maps.json
+python3 skill/scripts/pm.py serve &                     # gives out ~/.local/share/project-map/maps.json
 cd examples/orbital && docker compose up -d             # Orbital on http://localhost:9022 with taxi/ loaded
 ORBITAL_URL=http://localhost:9022 python3 ../../skill/scripts/pm.py orbital where-are-we
 ```
+
+`pm.py serve` listens on this computer only. With Docker Desktop on a Mac, containers still reach it through `host.docker.internal`. On Linux a container can't, so add `--host` with the address it has for `host.docker.internal`: usually `172.17.0.1`, and `docker compose exec orbital cat /etc/hosts` shows it. Your other containers can then read it too. Don't use `0.0.0.0`: that gives your maps, and the secret links in them, to everyone on the same Wi-Fi.
 
 For private repositories, give Orbital a GitHub token through its authentication settings; the schema doesn't change.
 
@@ -203,7 +205,8 @@ For private repositories, give Orbital a GitHub token through its authentication
 
 - **The agent can only write its own files.** A `PreToolUse` hook (`pm.py guard`) blocks any Write or Edit outside `.project-map/`, the project's `.gitignore` (it adds one line, `.project-map/`) and the agent's own memory. It normalises `../` first and rejects look-alike folders. Hooks can't path-limit shell commands, so the agent's instructions limit Bash to reading (git log, git status) and `pm.py`.
 - **It reports evidence, not guesses.** Every status names its evidence; "done" means something shows it works. The agent doesn't run your tests or builds.
-- **Secret links stay private.** They live in `~/.config/project-map/links.json`, mode 0600.
+- **The local server gives out one file.** `pm.py serve` answers `/maps.json` and nothing else: not the supermap, its database or the restart briefs in the same folder. Treat `maps.json` as private too: it holds every project's latest map, including those published with `--local`, and their secret links.
+- **Secret links are kept in one place.** `~/.config/project-map/links.json`, mode 0600. Each hosted map's link is also in that map's data, so in `maps.json`.
 
 ## Files
 
@@ -221,7 +224,7 @@ For private repositories, give Orbital a GitHub token through its authentication
 ## Development
 
 ```bash
-python3 -m pytest -q tests     # 37 tests; the preview test needs Chrome and skips without it
+python3 -m pytest -q tests     # 48 tests; the preview test needs Chrome and skips without it
 ```
 
 ## Credits

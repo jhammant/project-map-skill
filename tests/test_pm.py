@@ -1,4 +1,5 @@
 """Offline tests for pm.py: the write guard, the map contract, publishing and Orbital calls."""
+import http.client
 import importlib.util
 import io
 import json
@@ -7,6 +8,7 @@ import re
 import stat
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -189,6 +191,60 @@ def test_preview_measures_overflow_at_phone_width(pm, project):
     assert result["laptop"]["overflow_px"] == 0
     assert Path(result["phone"]["screenshot"]).exists()
     assert not list((project / ".project-map").glob(".preview-*.html")), "temporary files are cleaned up"
+
+
+@pytest.fixture
+def map_server(pm):
+    """The running `pm.py serve`, over a data folder like a real one."""
+    (pm.DATA_DIR / "super").mkdir(parents=True)
+    (pm.DATA_DIR / "super" / "super.db").write_text("private", encoding="utf-8")
+    (pm.DATA_DIR / "index.html").write_text("private", encoding="utf-8")
+    (pm.DATA_DIR / "maps.json").write_text("[]", encoding="utf-8")
+    server = pm.maps_server(0, "127.0.0.1")
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield server.server_address
+    server.shutdown()
+    server.server_close()
+
+
+def ask(address, method, path):
+    connection = http.client.HTTPConnection(*address, timeout=5)
+    connection.request(method, path)
+    answer = connection.getresponse()
+    body = answer.read().decode()
+    connection.close()
+    return answer.status, body
+
+
+def test_serve_gives_out_the_maps_file(map_server):
+    assert ask(map_server, "GET", "/maps.json") == (200, "[]")
+    assert ask(map_server, "GET", "/maps.json?fresh=1") == (200, "[]")
+    assert ask(map_server, "HEAD", "/maps.json") == (200, "")
+
+
+@pytest.mark.parametrize("path", ["/", "/index.html", "/super/", "/super/super.db", "/maps.json/../super/super.db",
+                                  "/%73uper/super.db", "//super/super.db", "/maps.json/"])
+def test_serve_gives_out_nothing_else(map_server, path):
+    for method in ("GET", "HEAD"):
+        status, body = ask(map_server, method, path)
+
+        assert status == 404
+        assert "private" not in body and "super.db" not in body
+
+
+def test_serve_says_not_found_before_the_first_map(pm, map_server):
+    (pm.DATA_DIR / "maps.json").unlink()
+
+    assert ask(map_server, "GET", "/maps.json")[0] == 404
+    assert ask(map_server, "HEAD", "/maps.json")[0] == 404
+
+
+def test_serve_follows_a_maps_file_kept_elsewhere(pm, map_server, tmp_path):
+    (tmp_path / "synced.json").write_text('["elsewhere"]', encoding="utf-8")
+    (pm.DATA_DIR / "maps.json").unlink()
+    (pm.DATA_DIR / "maps.json").symlink_to(tmp_path / "synced.json")
+
+    assert ask(map_server, "GET", "/maps.json") == (200, '["elsewhere"]')
 
 
 def test_a_local_map_never_reaches_the_hosted_index(pm, project, tmp_path):

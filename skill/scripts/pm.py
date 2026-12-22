@@ -546,11 +546,25 @@ def load_supermap():
     return module
 
 
+class MapsOnly(http.server.SimpleHTTPRequestHandler):
+    """Gives out maps.json and nothing else: its folder also holds the supermap, its database and restart briefs."""
+
+    def send_head(self):
+        if self.path.partition("?")[0] != "/maps.json":
+            self.send_error(404)
+            return None
+        return super().send_head()
+
+
+def maps_server(port: int, host: str) -> http.server.ThreadingHTTPServer:
+    handler = partial(MapsOnly, directory=str(DATA_DIR))
+    return http.server.ThreadingHTTPServer((host, port), handler)
+
+
 def serve(port: int, host: str) -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
-    handler = partial(http.server.SimpleHTTPRequestHandler, directory=str(DATA_DIR))
-    print(f"serving {DATA_DIR} at http://{host}:{port}/maps.json (Ctrl+C stops)")
-    http.server.ThreadingHTTPServer((host, port), handler).serve_forever()
+    print(f"serving {DATA_DIR / 'maps.json'} at http://{host}:{port}/maps.json (Ctrl+C stops)")
+    maps_server(port, host).serve_forever()
 
 
 def main(argv: list[str] | None = None) -> int:
