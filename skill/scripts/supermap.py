@@ -804,9 +804,9 @@ def build(cfg: dict, tops: list[str], map_roots: list[str], states: dict, maps: 
             root = find(path)
             if root:
                 mentioned[root] += count
-        # shell commands that name paths are mostly reading; they credit a project only when they point at one
+        # shell commands that name paths are mostly reading; they credit a project only when most point at one
         top = mentioned.most_common(1)
-        by_shell = [top[0][0]] if top and top[0][1] >= 3 and top[0][1] * 2 >= sum(mentioned.values()) else []
+        by_shell = [top[0][0]] if top and top[0][1] >= 3 and top[0][1] * 2 > sum(mentioned.values()) else []
         targets = sorted(touched) or by_shell or [r for r in [find(cwd)] if r]
         if not targets and cwd.startswith(TEMP_PREFIXES) and os.path.isdir(cwd):
             projects.setdefault(cwd, {"root": cwd, "temp": True, "git": None, "days": collections.defaultdict(dict),

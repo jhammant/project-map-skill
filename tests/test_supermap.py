@@ -143,6 +143,8 @@ def build_world(tmp_path, monkeypatch):
     monkeypatch.setattr(sm, "CLAUDE_PROJECTS", tmp_path / "claude" / "projects")
     monkeypatch.setattr(sm, "STYLE_MEMORY", tmp_path / "memory")
     monkeypatch.setattr(sm, "TEMP_PREFIXES", (str(temp) + os.sep,))
+    # shell paths are only looked for under homes and /tmp: count this world as a home, wherever pytest puts it
+    monkeypatch.setattr(sm, "PATHS", re.compile(sm.PATHS.pattern.replace("/Users", re.escape(str(tmp_path)))))
     pm.CONFIG_DIR.mkdir(parents=True)
     (pm.CONFIG_DIR / "config.json").write_text(json.dumps({"super": {"roots": [str(dev)], "depth": 4}}))
     (pm.CONFIG_DIR / "links.json").write_text(json.dumps({"projects": {
@@ -249,6 +251,17 @@ def test_sessions_are_credited_to_the_project_they_edited(scanned):
     assert any(day.get("e") for day in mapped["days"].values())
     asker = found[str(world["asker"])]["sessions"][0]
     assert asker["ended"] == "question" and asker["lastWords"].endswith("safe one?")
+
+
+def test_shell_commands_credit_the_project_most_of_them_name(world):
+    sm, clean, stashy = world["sm"], world["clean"], world["stashy"]
+    session(sm.CLAUDE_PROJECTS / "-dev", "mostly-clean", world["dev"], [
+        ("user", 1.2, "why is this build slow?"),
+        ("assistant", 1.2, [{"type": "tool_use", "id": "b1", "name": "Bash", "input": {"command":
+            f"ls {clean}/a {clean}/b {clean}/c && ls {stashy}/a {stashy}/b"}}])], title="Slow build")
+    found = by_root(sm.scan())
+    assert [s["title"] for s in found[str(clean)]["sessions"]] == ["Slow build"]
+    assert not found[str(stashy)]["sessions"]
 
 
 def test_answers_already_in_plan_md_close_the_call(scanned):
