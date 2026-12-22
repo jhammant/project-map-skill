@@ -205,8 +205,8 @@ For private repositories, give Orbital a GitHub token through its authentication
 
 - **The agent can only write its own files.** A `PreToolUse` hook (`pm.py guard`) blocks any Write or Edit outside `.project-map/`, the project's `.gitignore` (it adds one line, `.project-map/`) and the agent's own memory. It normalises `../` first and rejects look-alike folders. Hooks can't path-limit shell commands, so the agent's instructions limit Bash to reading (git log, git status) and `pm.py`.
 - **It reports evidence, not guesses.** Every status names its evidence; "done" means something shows it works. The agent doesn't run your tests or builds.
-- **The local server gives out one file.** `pm.py serve` answers `/maps.json` and nothing else: not the supermap, its database or the restart briefs in the same folder. `maps.json` is still private. It holds every project's latest map, including those published with `--local`, and their secret links.
-- **Secret links stay private.** They live in `~/.config/project-map/links.json`, mode 0600.
+- **The local server gives out one file.** `pm.py serve` answers `/maps.json` and nothing else: not the supermap, its database or the restart briefs in the same folder. Treat `maps.json` as private too: it holds every project's latest map, including those published with `--local`, and their secret links.
+- **Secret links are kept in one place.** `~/.config/project-map/links.json`, mode 0600. Each hosted map's link is also in that map's data, so in `maps.json`.
 
 ## Files
 
@@ -224,7 +224,7 @@ For private repositories, give Orbital a GitHub token through its authentication
 ## Development
 
 ```bash
-python3 -m pytest -q tests     # 46 tests; the preview test needs Chrome and skips without it
+python3 -m pytest -q tests     # 48 tests; the preview test needs Chrome and skips without it
 ```
 
 ## Credits
