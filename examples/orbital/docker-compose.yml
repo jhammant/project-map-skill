@@ -1,6 +1,6 @@
 # A local Orbital that loads ../../taxi (project-map.taxi + github.taxi), so you can
 # query every project map with TaxiQL and let the project-map agent read GitHub
-# through Orbital. Start `pm.py serve` first (on Linux with `--host 172.17.0.1`), then:
+# through Orbital. Start `pm.py serve` first (on Linux it needs `--host`, see the README), then:
 #   docker compose up -d        # Orbital at http://localhost:${ORBITAL_PORT:-9022}
 name: project-map-orbital
 services:

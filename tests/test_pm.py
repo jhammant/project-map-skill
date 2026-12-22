@@ -232,6 +232,21 @@ def test_serve_gives_out_nothing_else(map_server, path):
         assert "private" not in body and "super.db" not in body
 
 
+def test_serve_says_not_found_before_the_first_map(pm, map_server):
+    (pm.DATA_DIR / "maps.json").unlink()
+
+    assert ask(map_server, "GET", "/maps.json")[0] == 404
+    assert ask(map_server, "HEAD", "/maps.json")[0] == 404
+
+
+def test_serve_follows_a_maps_file_kept_elsewhere(pm, map_server, tmp_path):
+    (tmp_path / "synced.json").write_text('["elsewhere"]', encoding="utf-8")
+    (pm.DATA_DIR / "maps.json").unlink()
+    (pm.DATA_DIR / "maps.json").symlink_to(tmp_path / "synced.json")
+
+    assert ask(map_server, "GET", "/maps.json") == (200, '["elsewhere"]')
+
+
 def test_a_local_map_never_reaches_the_hosted_index(pm, project, tmp_path):
     write_config(pm, tmp_path)
     secret = tmp_path / "secret-plan"

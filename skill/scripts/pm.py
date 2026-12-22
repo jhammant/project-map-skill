@@ -547,7 +547,7 @@ def load_supermap():
 
 
 class MapsOnly(http.server.SimpleHTTPRequestHandler):
-    """Gives out maps.json and nothing else: its folder also holds every full map and the supermap's database."""
+    """Gives out maps.json and nothing else: its folder also holds the supermap, its database and restart briefs."""
 
     def send_head(self):
         if self.path.partition("?")[0] != "/maps.json":
