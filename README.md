@@ -192,10 +192,12 @@ Point `projectMaps` at a host root: `pm.py serve` (`http://host.docker.internal:
 **Try it locally:**
 
 ```bash
-python3 skill/scripts/pm.py serve --host 0.0.0.0 &      # serves ~/.local/share/project-map/maps.json
+python3 skill/scripts/pm.py serve &                     # gives out ~/.local/share/project-map/maps.json
 cd examples/orbital && docker compose up -d             # Orbital on http://localhost:9022 with taxi/ loaded
 ORBITAL_URL=http://localhost:9022 python3 ../../skill/scripts/pm.py orbital where-are-we
 ```
+
+`pm.py serve` listens on this computer only. Containers still reach it on a Mac, through `host.docker.internal`. On Linux add `--host 172.17.0.1`, the address of Docker's own network. Don't use `0.0.0.0`: that gives your maps to everyone on the same Wi-Fi.
 
 For private repositories, give Orbital a GitHub token through its authentication settings; the schema doesn't change.
 
@@ -203,6 +205,7 @@ For private repositories, give Orbital a GitHub token through its authentication
 
 - **The agent can only write its own files.** A `PreToolUse` hook (`pm.py guard`) blocks any Write or Edit outside `.project-map/`, the project's `.gitignore` (it adds one line, `.project-map/`) and the agent's own memory. It normalises `../` first and rejects look-alike folders. Hooks can't path-limit shell commands, so the agent's instructions limit Bash to reading (git log, git status) and `pm.py`.
 - **It reports evidence, not guesses.** Every status names its evidence; "done" means something shows it works. The agent doesn't run your tests or builds.
+- **The local server gives out one file.** `pm.py serve` answers `/maps.json` and nothing else, so the full maps and the supermap's database next to it stay private.
 - **Secret links stay private.** They live in `~/.config/project-map/links.json`, mode 0600.
 
 ## Files
@@ -221,7 +224,7 @@ For private repositories, give Orbital a GitHub token through its authentication
 ## Development
 
 ```bash
-python3 -m pytest -q tests     # 37 tests; the preview test needs Chrome and skips without it
+python3 -m pytest -q tests     # 46 tests; the preview test needs Chrome and skips without it
 ```
 
 ## Credits
